@@ -231,8 +231,8 @@ sub submit_file {
 
  if (!$res->is_success) {
   my $err = $res->status_line;
-  $err .= " (check api-token; for CAPE token_auth_enabled must be yes in api.conf)" if $res->code == 401 || $res->code == 403;
-  $err .= " (check api-url; CAPE expects http://HOST:8000/apiv2)" if $res->code == 404;
+  $err .= " (403 from the nginx proxy: this address is not allowed; 401: check api-token)" if $res->code == 401 || $res->code == 403;
+  $err .= " (check api-url: it must end in /apiv2)" if $res->code == 404;
   $err .= " (redirect: check api-url scheme/host, POST must not be redirected)" if $res->code =~ /^30\d$/;
   # Sandbox down or rebooting (LWP reports connection errors as 500), overloaded or throttled: retry later.
   my $temporary = ($res->code >= 500 || $res->code == 408 || $res->code == 429) ? 1 : 0;

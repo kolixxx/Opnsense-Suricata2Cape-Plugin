@@ -1,6 +1,6 @@
 After installation:
 - Open Services -> Suricata2Cape
-- Configure sandbox type (CAPE), API URL (http://HOST:8000/apiv2), token, machine, route (inetsim)
+- Configure sandbox type (CAPE), API URL (http://CAPE_HOST:8001/apiv2, see README), machine, route (inetsim)
 - Select protocols and file extensions
 - Ensure IDS is enabled and interfaces are selected in Services -> Intrusion Detection -> Settings
 - Click Apply in the Suricata2Cape page

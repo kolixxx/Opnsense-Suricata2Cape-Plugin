@@ -69,8 +69,8 @@
     <label>Sandbox API URL</label>
     <type>text</type>
     <size>70</size>
-    <hint>http://CAPE_HOST:8000/apiv2</hint>
-    <help>CAPE: web interface address plus /apiv2 (no trailing slash needed). Cuckoo 2.x: http://HOST:8090.</help>
+    <hint>http://CAPE_HOST:8001/apiv2</hint>
+    <help>CAPE: address of the submission proxy (nginx, port 8001 in the README setup) plus /apiv2, or the CAPE web address plus /apiv2 if it is reachable directly. No trailing slash needed. Cuckoo 2.x: http://HOST:8090.</help>
   </field>
   <field>
     <id>suricata2cuckoo.general.CuckooApiToken</id>
@@ -97,7 +97,7 @@
     <type>text</type>
     <size>70</size>
     <hint>timeout=120,enforce_timeout=1</hint>
-    <help>Optional. Comma-separated "options" string passed to the sandbox as is.</help>
+    <help>Optional, comma separated. For CAPE, timeout, enforce_timeout and priority are sent as separate task fields; everything else goes into the "options" string as is.</help>
   </field>
 </form>
 
