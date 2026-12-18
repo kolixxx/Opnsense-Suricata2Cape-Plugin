@@ -128,10 +128,10 @@ curl -s -m 10 -X POST http://CAPE_ADDRESS:8001/apiv2/tasks/create/file/; echo
 **One command** (as root on the OPNsense console, needs access to github.com):
 
 ```sh
-fetch -o - https://raw.githubusercontent.com/kolixxx/OPNsenseSuricata2Cape/v0.2.0/install.sh | sh
+fetch -o - https://raw.githubusercontent.com/kolixxx/Opnsense-Suricata2Cape-Plugin/v0.2.0/install.sh | sh
 ```
 
-It downloads the installer of release `v0.2.0`, which installs the Perl dependencies with `pkg`, downloads the archive of the same release from GitHub and installs the plugin files from it (steps 2a and 2b below). The link is pinned to a release, not to the `main` branch: repository changes do not reach the firewall until you change the version in the link. To read the installer first: `fetch -o - https://raw.githubusercontent.com/kolixxx/OPNsenseSuricata2Cape/v0.2.0/install.sh | less`.
+It downloads the installer of release `v0.2.0`, which installs the Perl dependencies with `pkg`, downloads the archive of the same release from GitHub and installs the plugin files from it (steps 2a and 2b below). The link is pinned to a release, not to the `main` branch: repository changes do not reach the firewall until you change the version in the link. To read the installer first: `fetch -o - https://raw.githubusercontent.com/kolixxx/Opnsense-Suricata2Cape-Plugin/v0.2.0/install.sh | less`.
 
 **Manually**, steps 2a and 2b do the same.
 
@@ -182,7 +182,7 @@ configctl template reload OPNsense/Suricata2Cuckoo
 ls -l /usr/local/etc/suricata2cuckoo/suricata2cuckoo.conf
 ```
 
-`sh dev-install.sh` from this folder does the same (git variant: `REPO_URL=https://github.com/kolixxx/OPNsenseSuricata2Cape.git sh ./dev-install.sh`).
+`sh dev-install.sh` from this folder does the same (git variant: `REPO_URL=https://github.com/kolixxx/Opnsense-Suricata2Cape-Plugin.git sh ./dev-install.sh`).
 
 If the plugin was installed before, its saved settings are kept and new fields get defaults. The API URL and sandbox type stay as they were: change them in the GUI.
 

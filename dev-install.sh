@@ -7,7 +7,7 @@ set -eu
 #   1) copy this folder to the firewall, e.g.  scp -r OPNsenseSuricata2Cape root@FIREWALL:/root/
 #   2) cd /root/OPNsenseSuricata2Cape && sh ./dev-install.sh
 #
-# Alternative (git): REPO_URL=https://github.com/kolixxx/OPNsenseSuricata2Cape.git sh ./dev-install.sh
+# Alternative (git): REPO_URL=https://github.com/kolixxx/Opnsense-Suricata2Cape-Plugin.git sh ./dev-install.sh
 #
 
 REPO_URL="${REPO_URL:-}"
@@ -28,7 +28,7 @@ else
   # Git mode: REPO_URL must point at the repository that holds this plugin.
   if [ -z "$REPO_URL" ]; then
     echo "ERROR: run this script from inside the plugin folder (it must contain ./src/opnsense)," >&2
-    echo "       or set REPO_URL=https://github.com/kolixxx/OPNsenseSuricata2Cape.git" >&2
+    echo "       or set REPO_URL=https://github.com/kolixxx/Opnsense-Suricata2Cape-Plugin.git" >&2
     exit 1
   fi
   if ! command -v git >/dev/null 2>&1; then

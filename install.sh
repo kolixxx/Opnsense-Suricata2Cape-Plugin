@@ -1,14 +1,14 @@
 #!/bin/sh
 # Suricata2Cape: one-command install on OPNsense (run as root).
 #
-#   fetch -o - https://raw.githubusercontent.com/kolixxx/OPNsenseSuricata2Cape/v0.2.0/install.sh | sh
+#   fetch -o - https://raw.githubusercontent.com/kolixxx/Opnsense-Suricata2Cape-Plugin/v0.2.0/install.sh | sh
 #
 # Installs the Perl dependencies, downloads the plugin release named in VERSION
 # (the same tag this file was fetched from) and runs dev-install.sh from it.
 # Another release: VERSION=v0.2.1 sh install.sh
 set -eu
 
-REPO="kolixxx/OPNsenseSuricata2Cape"
+REPO="kolixxx/Opnsense-Suricata2Cape-Plugin"
 VERSION="${VERSION:-v0.2.0}"
 
 [ "$(id -u)" -eq 0 ] || { echo "ERROR: run as root on OPNsense" >&2; exit 1; }

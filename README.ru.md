@@ -128,10 +128,10 @@ curl -s -m 10 -X POST http://АДРЕС_CAPE:8001/apiv2/tasks/create/file/; echo
 **Одной командой** (от root в консоли OPNsense, нужен доступ к github.com):
 
 ```sh
-fetch -o - https://raw.githubusercontent.com/kolixxx/OPNsenseSuricata2Cape/v0.2.0/install.sh | sh
+fetch -o - https://raw.githubusercontent.com/kolixxx/Opnsense-Suricata2Cape-Plugin/v0.2.0/install.sh | sh
 ```
 
-Команда скачивает установщик выпуска `v0.2.0`, а он устанавливает зависимости Perl через `pkg`, скачивает архив того же выпуска с GitHub и ставит из него файлы плагина (шаги 2а и 2б ниже). Ссылка привязана к выпуску, а не к ветке `main`: изменения в репозитории не попадут на файрвол, пока вы сами не поменяете версию в ссылке. Посмотреть установщик до запуска: `fetch -o - https://raw.githubusercontent.com/kolixxx/OPNsenseSuricata2Cape/v0.2.0/install.sh | less`.
+Команда скачивает установщик выпуска `v0.2.0`, а он устанавливает зависимости Perl через `pkg`, скачивает архив того же выпуска с GitHub и ставит из него файлы плагина (шаги 2а и 2б ниже). Ссылка привязана к выпуску, а не к ветке `main`: изменения в репозитории не попадут на файрвол, пока вы сами не поменяете версию в ссылке. Посмотреть установщик до запуска: `fetch -o - https://raw.githubusercontent.com/kolixxx/Opnsense-Suricata2Cape-Plugin/v0.2.0/install.sh | less`.
 
 **Вручную** то же самое делают шаги 2а и 2б.
 
@@ -182,7 +182,7 @@ configctl template reload OPNsense/Suricata2Cuckoo
 ls -l /usr/local/etc/suricata2cuckoo/suricata2cuckoo.conf
 ```
 
-То же самое делает `sh dev-install.sh` из этой папки (вариант через git: `REPO_URL=https://github.com/kolixxx/OPNsenseSuricata2Cape.git sh ./dev-install.sh`).
+То же самое делает `sh dev-install.sh` из этой папки (вариант через git: `REPO_URL=https://github.com/kolixxx/Opnsense-Suricata2Cape-Plugin.git sh ./dev-install.sh`).
 
 Если плагин уже стоял раньше, его сохранённые настройки не перезаписываются, новые поля получают значения по умолчанию. Адрес API и тип песочницы при этом остаются старыми: поменяйте их в GUI.
 
