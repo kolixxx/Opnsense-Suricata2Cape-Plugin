@@ -128,7 +128,7 @@ curl -s -m 10 -w '\nHTTP %{http_code}\n' -X POST -H "Authorization: Token TOKEN"
 | no token: `Authentication credentials were not provided` (or a similar refusal); with token: `{"error": true, "error_value": "No file was submitted"}` | everything works |
 | no token also says `No file was submitted` | tokens are not on: check `api.conf` and restart `cape-web` |
 | with token: `Invalid token` | the token was copied wrong |
-| `HTTP 000` | no connection: port 8000 is blocked somewhere on the path (router, firewall) or `cape-web` does not listen on `0.0.0.0` |
+| `HTTP 000` | no connection: port 8000 is blocked on OPNsense itself (add a pass rule for TCP 8000 to the CAPE address), on a router on the path, or `cape-web` does not listen on `0.0.0.0` |
 
 ### 2. OPNsense: install the plugin
 

@@ -128,7 +128,7 @@ curl -s -m 10 -w '\nHTTP %{http_code}\n' -X POST -H "Authorization: Token ТОК
 | без токена: `Authentication credentials were not provided` (или похожий отказ); с токеном: `{"error": true, "error_value": "No file was submitted"}` | всё работает |
 | без токена тоже `No file was submitted` | токены не включены: проверьте `api.conf` и перезапустите `cape-web` |
 | с токеном отказ `Invalid token` | токен скопирован неверно |
-| `HTTP 000` | соединения нет: порт 8000 закрыт где-то по пути (маршрутизатор, файрвол) или `cape-web` не слушает `0.0.0.0` |
+| `HTTP 000` | соединения нет: порт 8000 закрыт на самом OPNsense (нужно разрешающее правило TCP 8000 к адресу CAPE), на маршрутизаторе по пути, или `cape-web` не слушает `0.0.0.0` |
 
 ### 2. OPNsense: установка плагина
 
