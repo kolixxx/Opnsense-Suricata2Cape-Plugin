@@ -60,6 +60,17 @@ Commands run on the CAPE host (Ubuntu 24.04, CAPE in `/opt/CAPEv2`, `uv` tool). 
 enabled = yes
 ```
 
+In the same file, section `[registration]`, turn off email confirmation. It is on by default (`email_confirmation = yes`), and without mail configured CAPE asks to verify an address after login and lets you go no further:
+
+```ini
+[registration]
+enabled = no
+email_required = no
+email_confirmation = no
+```
+
+`enabled = no` keeps self sign-up on the site off: the administrator creates users.
+
 **2. API tokens.** In `/opt/CAPEv2/conf/api.conf`, section `[api]`:
 
 ```ini

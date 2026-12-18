@@ -60,6 +60,17 @@ OPNsense ──(HTTP, порт 8000, токен API)──► CAPE web/API 0.0.0
 enabled = yes
 ```
 
+Там же, в секции `[registration]`, выключите подтверждение почты. По умолчанию оно включено (`email_confirmation = yes`), и без настроенной почты CAPE после входа требует подтвердить адрес и дальше не пускает:
+
+```ini
+[registration]
+enabled = no
+email_required = no
+email_confirmation = no
+```
+
+`enabled = no` означает, что самостоятельная регистрация на сайте выключена: пользователей заводит администратор.
+
 **2. Токены для API.** В `/opt/CAPEv2/conf/api.conf`, секция `[api]`:
 
 ```ini
