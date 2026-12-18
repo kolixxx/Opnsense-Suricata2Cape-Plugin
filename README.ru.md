@@ -49,7 +49,7 @@ OPNsense ──(HTTP, порт 8000, токен API)──► CAPE web/API 0.0.0
 
 ## Установка
 
-### 1. Машина CAPE: пароль, токены и доступ из подсети
+### 1. Машина CAPE: пароль и токены
 
 Команды выполняются на машине CAPE (Ubuntu 24.04, CAPE в `/opt/CAPEv2`, утилита `uv`). Конфиги лучше сначала скопировать: `sudo cp -a /opt/CAPEv2/conf /root/cape-conf-backup-$(date +%F)`.
 
@@ -91,15 +91,15 @@ sudo -u cape uv run --no-sync python manage.py drf_create_token opnsense
 
 Новый токен вместо старого: `drf_create_token -r opnsense` (старый сразу перестаёт работать).
 
-**4. Доступ из подсети.** CAPE в нашей установке слушает только `127.0.0.1` (переменная `GRANIAN_HOST` в `/opt/CAPEv2/custom/conf/cape-web.env`). Поменяйте её:
+**4. Адрес, на котором слушает CAPE.** Стандартная служба `cape-web` слушает `0.0.0.0:8000`, то есть всю сеть (`GRANIAN_HOST=0.0.0.0` в `systemd/cape-web.service`). Поэтому шаги 1–3 нужно сделать в любом случае: без них CAPE открыт для всей сети без пароля.
 
 ```bash
-sudo sed -i 's/^GRANIAN_HOST=.*/GRANIAN_HOST=0.0.0.0/' /opt/CAPEv2/custom/conf/cape-web.env
-sudo systemctl restart cape-web
 ss -lnt | grep ':8000 '
 ```
 
-Ожидается `0.0.0.0:8000`. Если этого файла нет, посмотрите адрес в `systemctl cat cape-web`.
+Ожидается `0.0.0.0:8000`. Строк может быть несколько, по одной на рабочий процесс (`GRANIAN_WORKERS`, по умолчанию 4): это нормально.
+
+Если там `127.0.0.1:8000`, адрес переопределён в `/opt/CAPEv2/custom/conf/cape-web.env` или `/opt/CAPEv2/conf/cape-web.env`. Уберите из них строку `GRANIAN_HOST=…` (или впишите `GRANIAN_HOST=0.0.0.0`) и выполните `sudo systemctl restart cape-web`.
 
 **5. Проверка.** В браузере на другом компьютере подсети: `http://АДРЕС_CAPE:8000` должен показать страницу входа. Откройте в приватном окне любой отчёт по прямой ссылке `http://АДРЕС_CAPE:8000/analysis/1/`: он тоже должен требовать входа.
 

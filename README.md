@@ -49,7 +49,7 @@ Agree OPNsense → CAPE:8000 access with your network administrators and open it
 
 ## Installation
 
-### 1. CAPE host: password, tokens and subnet access
+### 1. CAPE host: password and tokens
 
 Commands run on the CAPE host (Ubuntu 24.04, CAPE in `/opt/CAPEv2`, `uv` tool). Back up the configs first: `sudo cp -a /opt/CAPEv2/conf /root/cape-conf-backup-$(date +%F)`.
 
@@ -91,15 +91,15 @@ sudo -u cape uv run --no-sync python manage.py drf_create_token opnsense
 
 To replace the token: `drf_create_token -r opnsense` (the old one stops working at once).
 
-**4. Subnet access.** In our setup CAPE listens on `127.0.0.1` only (`GRANIAN_HOST` in `/opt/CAPEv2/custom/conf/cape-web.env`). Change it:
+**4. The address CAPE listens on.** The stock `cape-web` service listens on `0.0.0.0:8000`, i.e. the whole network (`GRANIAN_HOST=0.0.0.0` in `systemd/cape-web.service`). So do steps 1–3 in any case: without them CAPE is open to the whole network with no password.
 
 ```bash
-sudo sed -i 's/^GRANIAN_HOST=.*/GRANIAN_HOST=0.0.0.0/' /opt/CAPEv2/custom/conf/cape-web.env
-sudo systemctl restart cape-web
 ss -lnt | grep ':8000 '
 ```
 
-Expect `0.0.0.0:8000`. If that file does not exist, look for the address in `systemctl cat cape-web`.
+Expect `0.0.0.0:8000`. There may be several lines, one per worker process (`GRANIAN_WORKERS`, 4 by default): that is normal.
+
+If it shows `127.0.0.1:8000`, the address is overridden in `/opt/CAPEv2/custom/conf/cape-web.env` or `/opt/CAPEv2/conf/cape-web.env`. Remove the `GRANIAN_HOST=…` line there (or set `GRANIAN_HOST=0.0.0.0`) and run `sudo systemctl restart cape-web`.
 
 **5. Check.** In a browser on another computer on the subnet, `http://CAPE_ADDRESS:8000` must show a login page. Open any report by direct link in a private window, `http://CAPE_ADDRESS:8000/analysis/1/`: it must ask for a login too.
 
