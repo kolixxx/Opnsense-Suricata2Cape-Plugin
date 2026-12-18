@@ -19,7 +19,7 @@ Russian version: [README.ru.md](README.ru.md).
 |---|---|---|
 | API base | `http://host:8090` | `http://host:PORT/apiv2` |
 | Request path | `/tasks/create/file` | `/tasks/create/file/` (trailing slash: otherwise Django redirects and drops the POST body) |
-| Auth header | `Authorization: Bearer …` | `Authorization: Token …` (only if CAPE has tokens enabled) |
+| Auth header | `Authorization: Bearer …` | `Authorization: Token …` (token of a CAPE service user) |
 | Network route | not sent | `route` field (default `inetsim`) |
 | Task options | none | `options` field; `timeout`, `enforce_timeout`, `priority` in it are sent to CAPE as separate task fields |
 | Analysis package | unknown types became `exe` | unknown types and HTML are sent **without** a package: CAPE chooses |
@@ -32,106 +32,98 @@ Also fixed: the regex for old `.doc` files (`Composite Document File V\d`) never
 ## Network layout
 
 ```
-OPNsense ──(TCP, port 8001)──► CAPE host: nginx :8001 ──► CAPE web/API 127.0.0.1:8000
+OPNsense ──(HTTP, port 8000, API token)──► CAPE web/API 0.0.0.0:8000
+Users on the subnet ──(login and password)──► the same web interface
 ```
 
-The CAPE web interface listens on `127.0.0.1:8000` only and is not exposed. The network sees a single nginx on port 8001 that:
+The CAPE web interface is open to the subnet but protected by a password, and the API is protected by tokens. Both are needed: CAPE protects its web interface and its API separately. With only the web password, the API (`/apiv2/…`) still lets anyone read reports and download files the malware dropped and process dumps, with no login at all.
 
-- passes only `POST /apiv2/tasks/create/file/` (and `/tasks/create/url/` for CapeMX);
-- accepts only listed addresses (the address OPNsense uses to reach CAPE);
-- answers 403 to everything else.
+| Who | How they log in |
+|---|---|
+| A person in a browser | login and password (`[web_auth]` in `web.conf`) |
+| OPNsense | token of a service user `opnsense` that has no password (`token_auth_enabled` in `api.conf`) |
 
-So there is no need to enable API tokens in CAPE. Enabling `token_auth_enabled` in CAPE also turns on a 5 requests/minute limit (`default_user_ratelimit`) and requires login for web pages that call the API.
+The connection is plain HTTP: the password and token are visible to anyone sniffing traffic on that subnet.
 
-Agree OPNsense → CAPE:8001 access with your network administrators and open it on any routers in between.
+Agree OPNsense → CAPE:8000 access with your network administrators and open it on any routers in between. The CAPE guest VM cannot reach port 8000 as long as its traffic to the host is firewalled (in our setup that is the `cape-guard` service).
 
 ## Installation
 
-### 1. CAPE host: allow OPNsense to submit tasks
+### 1. CAPE host: password, tokens and subnet access
 
-Commands run on the CAPE host (Ubuntu 24.04).
+Commands run on the CAPE host (Ubuntu 24.04, CAPE in `/opt/CAPEv2`, `uv` tool). Back up the configs first: `sudo cp -a /opt/CAPEv2/conf /root/cape-conf-backup-$(date +%F)`.
 
-Find the address OPNsense uses to reach CAPE. On OPNsense:
+**1. Web login.** In `/opt/CAPEv2/conf/web.conf`, section `[web_auth]`:
 
-```sh
-route -n get CAPE_ADDRESS | grep interface    # interface, e.g. em2
-ifconfig em2 | grep 'inet '                   # its address, e.g. 10.200.1.1
+```ini
+[web_auth]
+enabled = yes
 ```
 
-With NAT in between CAPE sees another address; the check below shows it.
+**2. API tokens.** In `/opt/CAPEv2/conf/api.conf`, section `[api]`:
 
-**Install nginx.** The service is masked during installation: the stock nginx site listens on port 80, which INetSim already holds on the CAPE host, and the install would fail to start nginx.
+```ini
+[api]
+ratelimit = no
+token_auth_enabled = yes
+```
+
+`ratelimit = no` is required: with tokens on, CAPE otherwise limits every user to 5 requests a minute (`default_user_ratelimit`). That limit would also hit web pages that poll the API every few seconds and the stream of files from OPNsense.
+
+**3. Users.** From the web folder, as the `cape` user:
 
 ```bash
-sudo systemctl mask nginx
-sudo apt update
-sudo apt install -y nginx
-sudo rm -f /etc/nginx/sites-enabled/default
+cd /opt/CAPEv2/web
+
+# admin for browser login (asks for name, email and password)
+sudo -u cape uv run --no-sync python manage.py createsuperuser
+
+# service user for OPNsense: no password, cannot log in to the browser
+sudo -u cape uv run --no-sync python manage.py shell -c "from django.contrib.auth.models import User; User.objects.create_user('opnsense')"
+
+# its token: printed on screen, keep it for the plugin settings
+sudo -u cape uv run --no-sync python manage.py drf_create_token opnsense
 ```
 
-If `apt` still reports that it could not start nginx, carry on: it will start once the stock site is removed.
+To replace the token: `drf_create_token -r opnsense` (the old one stops working at once).
 
-**Create the site** `/etc/nginx/sites-available/cape-api`, e.g. `sudo nano /etc/nginx/sites-available/cape-api`. Put the OPNsense address in the `allow` line:
-
-```nginx
-# CAPE task submission only, and only for the listed addresses.
-server {
-    listen 8001;
-    server_name _;
-    client_max_body_size 256m;
-    access_log /var/log/nginx/cape-api.access.log;
-    error_log  /var/log/nginx/cape-api.error.log;
-
-    allow 10.200.1.1;     # OPNsense
-    deny  all;
-
-    location = /apiv2/tasks/create/file/ {
-        limit_except POST { deny all; }
-        proxy_pass http://127.0.0.1:8000;
-        proxy_read_timeout 300s;
-    }
-    location = /apiv2/tasks/create/url/ {
-        limit_except POST { deny all; }
-        proxy_pass http://127.0.0.1:8000;
-        proxy_read_timeout 300s;
-    }
-    location / { return 403; }
-}
-```
-
-**Enable the site and start nginx:**
+**4. Subnet access.** In our setup CAPE listens on `127.0.0.1` only (`GRANIAN_HOST` in `/opt/CAPEv2/custom/conf/cape-web.env`). Change it:
 
 ```bash
-sudo ln -s /etc/nginx/sites-available/cape-api /etc/nginx/sites-enabled/cape-api
-sudo nginx -t
-sudo systemctl unmask nginx
-sudo systemctl enable --now nginx
-ss -lnt | grep -E ':8000 |:8001 '
+sudo sed -i 's/^GRANIAN_HOST=.*/GRANIAN_HOST=0.0.0.0/' /opt/CAPEv2/custom/conf/cape-web.env
+sudo systemctl restart cape-web
+ss -lnt | grep ':8000 '
 ```
 
-Expect `127.0.0.1:8000` (CAPE) and `0.0.0.0:8001` (nginx). The guest VM cannot reach port 8001 as long as its traffic to the host is firewalled (in our setup that is the `cape-guard` service).
+Expect `0.0.0.0:8000`. If that file does not exist, look for the address in `systemctl cat cape-web`.
 
-**Check from OPNsense** (a request without a file, no task is created):
+**5. Check.** In a browser on another computer on the subnet, `http://CAPE_ADDRESS:8000` must show a login page. Open any report by direct link in a private window, `http://CAPE_ADDRESS:8000/analysis/1/`: it must ask for a login too.
+
+From OPNsense (requests without a file, no task is created):
 
 ```sh
-curl -s -m 10 -X POST http://CAPE_ADDRESS:8001/apiv2/tasks/create/file/; echo
+# no token: must be refused
+curl -s -m 10 -X POST http://CAPE_ADDRESS:8000/apiv2/tasks/create/file/; echo
+# with the token: must fail with "No file was submitted"
+curl -s -m 10 -X POST -H "Authorization: Token TOKEN" http://CAPE_ADDRESS:8000/apiv2/tasks/create/file/; echo
 ```
 
 | Reply | Meaning |
 |---|---|
-| `{"error": true, "error_value": "No file was submitted"}` | everything works |
-| `403 Forbidden` page | the address is not in `allow`. The real client address: `sudo tail -3 /var/log/nginx/cape-api.error.log` on CAPE; add it and run `sudo systemctl reload nginx` |
-| nothing, timeout | port 8001 is blocked somewhere on the path (router, firewall) |
+| no token: `Authentication credentials were not provided` (or a similar refusal); with token: `{"error": true, "error_value": "No file was submitted"}` | everything works |
+| no token also says `No file was submitted` | tokens are not on: check `api.conf` and restart `cape-web` |
+| with token: `Invalid token` | the token was copied wrong |
+| nothing, timeout | port 8000 is blocked somewhere on the path (router, firewall) |
 
 ### 2. OPNsense: install the plugin
 
 **One command** (as root on the OPNsense console, needs access to github.com):
 
 ```sh
-fetch -o - https://raw.githubusercontent.com/kolixxx/Opnsense-Suricata2Cape-Plugin/v0.2.0/install.sh | sh
+fetch -o - https://raw.githubusercontent.com/kolixxx/Opnsense-Suricata2Cape-Plugin/v0.2.1/install.sh | sh
 ```
 
-It downloads the installer of release `v0.2.0`, which installs the Perl dependencies with `pkg`, downloads the archive of the same release from GitHub and installs the plugin files from it (steps 2a and 2b below). The link is pinned to a release, not to the `main` branch: repository changes do not reach the firewall until you change the version in the link. To read the installer first: `fetch -o - https://raw.githubusercontent.com/kolixxx/Opnsense-Suricata2Cape-Plugin/v0.2.0/install.sh | less`.
+It downloads the installer of release `v0.2.1`, which installs the Perl dependencies with `pkg`, downloads the archive of the same release from GitHub and installs the plugin files from it (steps 2a and 2b below). The link is pinned to a release, not to the `main` branch: repository changes do not reach the firewall until you change the version in the link. To read the installer first: `fetch -o - https://raw.githubusercontent.com/kolixxx/Opnsense-Suricata2Cape-Plugin/v0.2.1/install.sh | less`.
 
 **Manually**, steps 2a and 2b do the same.
 
@@ -199,8 +191,8 @@ On Apply the plugin writes Suricata's `file-extract.rules` and `custom.yaml`, en
 | Field | Value |
 |---|---|
 | Sandbox type | `CAPEv2` (default) or `Cuckoo 2.x (legacy)` |
-| Sandbox API URL | `http://CAPE_ADDRESS:8001/apiv2` (through nginx, see above). Cuckoo 2.x: `http://HOST:8090` |
-| Sandbox API Token | empty. Needed only if CAPE has `token_auth_enabled` |
+| Sandbox API URL | `http://CAPE_ADDRESS:8000/apiv2`. Cuckoo 2.x: `http://HOST:8090` |
+| Sandbox API Token | token of the `opnsense` user from step 1 (`drf_create_token`) |
 | Sandbox machine (label) | VM label from CAPE's config (`kvm.conf`), e.g. `win10`; empty = any suitable |
 | Analysis network route | `inetsim` (default). Empty = default route from CAPE's `routing.conf` |
 | Extra task options | comma separated, e.g. `timeout=120,enforce_timeout=1`. `timeout`, `enforce_timeout`, `priority` become separate task fields, the rest goes into `options` as is |
@@ -238,10 +230,9 @@ Full cycle: download a harmless file with a listed extension through a monitored
 
 | Log symptom | Cause |
 |---|---|
-| `403 Forbidden` | the OPNsense address is not in `allow` in nginx on CAPE |
-| `404 Not Found` | wrong API URL: use `…:8001/apiv2` |
-| `500 Can't connect …` (will retry) | CAPE is down, nginx is not running or port 8001 is blocked on the path |
-| `401` | CAPE has tokens enabled and the token is missing or wrong |
+| `401` or `403` | the token is missing, wrong or was regenerated (`drf_create_token -r`) |
+| `404 Not Found` | wrong API URL: use `…:8000/apiv2` |
+| `500 Can't connect …` (will retry) | CAPE is down, `cape-web` is not running or port 8000 is blocked on the path |
 | `Sandbox API rejected …` with HTTP 200 | CAPE accepted the request but refused the task (reason in the text: no such VM, route, etc.) |
 | analysis runs but the guest has no network | the route is empty and CAPE's `routing.conf` says `none`; or INetSim or `cape-rooter` is not running |
 | no files in file-store | *eve syslog* / *eve HTTP* not enabled, Apply not clicked in Suricata2Cape, traffic does not pass the selected interface |
@@ -275,7 +266,7 @@ service configd restart
 rm -f /tmp/opnsense_menu_cache.xml
 ```
 
-The plugin settings and the `file-extract.rules` entry in the IDS rule list stay in `config.xml`. On CAPE: `sudo rm /etc/nginx/sites-enabled/cape-api && sudo systemctl reload nginx`.
+The plugin settings and the `file-extract.rules` entry in the IDS rule list stay in `config.xml`. On CAPE, delete the service user and its token: `cd /opt/CAPEv2/web && sudo -u cape uv run --no-sync python manage.py shell -c "from django.contrib.auth.models import User; User.objects.filter(username='opnsense').delete()"`.
 
 ## Test status
 

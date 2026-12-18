@@ -1,5 +1,5 @@
 PLUGIN_NAME=		suricata2cuckoo
-PLUGIN_VERSION=	0.2
+PLUGIN_VERSION=	0.2.1
 PLUGIN_REVISION=	0
 PLUGIN_COMMENT=	Suricata file-extraction to CAPE Sandbox integration
 PLUGIN_MAINTAINER=	kolixxx@users.noreply.github.com

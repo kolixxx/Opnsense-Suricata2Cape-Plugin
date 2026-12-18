@@ -231,7 +231,7 @@ sub submit_file {
 
  if (!$res->is_success) {
   my $err = $res->status_line;
-  $err .= " (403 from the nginx proxy: this address is not allowed; 401: check api-token)" if $res->code == 401 || $res->code == 403;
+  $err .= " (check api-token: CAPE needs the token of its API user, see README step 1)" if $res->code == 401 || $res->code == 403;
   $err .= " (check api-url: it must end in /apiv2)" if $res->code == 404;
   $err .= " (redirect: check api-url scheme/host, POST must not be redirected)" if $res->code =~ /^30\d$/;
   # Sandbox down or rebooting (LWP reports connection errors as 500), overloaded or throttled: retry later.

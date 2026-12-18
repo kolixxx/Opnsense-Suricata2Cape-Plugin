@@ -1,7 +1,7 @@
 #!/bin/sh
 # Suricata2Cape: one-command install on OPNsense (run as root).
 #
-#   fetch -o - https://raw.githubusercontent.com/kolixxx/Opnsense-Suricata2Cape-Plugin/v0.2.0/install.sh | sh
+#   fetch -o - https://raw.githubusercontent.com/kolixxx/Opnsense-Suricata2Cape-Plugin/v0.2.1/install.sh | sh
 #
 # Installs the Perl dependencies, downloads the plugin release named in VERSION
 # (the same tag this file was fetched from) and runs dev-install.sh from it.
@@ -9,7 +9,7 @@
 set -eu
 
 REPO="kolixxx/Opnsense-Suricata2Cape-Plugin"
-VERSION="${VERSION:-v0.2.0}"
+VERSION="${VERSION:-v0.2.1}"
 
 [ "$(id -u)" -eq 0 ] || { echo "ERROR: run as root on OPNsense" >&2; exit 1; }
 [ -d /usr/local/opnsense ] || { echo "ERROR: this is not OPNsense (/usr/local/opnsense missing)" >&2; exit 1; }
@@ -37,4 +37,4 @@ sh "$SRC/dev-install.sh"
 
 echo
 echo "Installed Suricata2Cape $VERSION."
-echo "Next: allow this firewall on the CAPE host (README, step 1), then configure Services -> Suricata2Cape and click Apply."
+echo "Next: prepare the CAPE host and get an API token (README, step 1), then configure Services -> Suricata2Cape and click Apply."
