@@ -118,9 +118,9 @@ From OPNsense (requests without a file, no task is created):
 
 ```sh
 # no token: must be refused
-curl -s -m 10 -X POST http://CAPE_ADDRESS:8000/apiv2/tasks/create/file/; echo
+curl -s -m 10 -w '\nHTTP %{http_code}\n' -X POST http://CAPE_ADDRESS:8000/apiv2/tasks/create/file/
 # with the token: must fail with "No file was submitted"
-curl -s -m 10 -X POST -H "Authorization: Token TOKEN" http://CAPE_ADDRESS:8000/apiv2/tasks/create/file/; echo
+curl -s -m 10 -w '\nHTTP %{http_code}\n' -X POST -H "Authorization: Token TOKEN" http://CAPE_ADDRESS:8000/apiv2/tasks/create/file/
 ```
 
 | Reply | Meaning |
@@ -128,7 +128,7 @@ curl -s -m 10 -X POST -H "Authorization: Token TOKEN" http://CAPE_ADDRESS:8000/a
 | no token: `Authentication credentials were not provided` (or a similar refusal); with token: `{"error": true, "error_value": "No file was submitted"}` | everything works |
 | no token also says `No file was submitted` | tokens are not on: check `api.conf` and restart `cape-web` |
 | with token: `Invalid token` | the token was copied wrong |
-| nothing, timeout | port 8000 is blocked somewhere on the path (router, firewall) |
+| `HTTP 000` | no connection: port 8000 is blocked somewhere on the path (router, firewall) or `cape-web` does not listen on `0.0.0.0` |
 
 ### 2. OPNsense: install the plugin
 

@@ -118,9 +118,9 @@ ss -lnt | grep ':8000 '
 
 ```sh
 # без токена: должен быть отказ
-curl -s -m 10 -X POST http://АДРЕС_CAPE:8000/apiv2/tasks/create/file/; echo
+curl -s -m 10 -w '\nHTTP %{http_code}\n' -X POST http://АДРЕС_CAPE:8000/apiv2/tasks/create/file/
 # с токеном: должна быть ошибка "No file was submitted"
-curl -s -m 10 -X POST -H "Authorization: Token ТОКЕН" http://АДРЕС_CAPE:8000/apiv2/tasks/create/file/; echo
+curl -s -m 10 -w '\nHTTP %{http_code}\n' -X POST -H "Authorization: Token ТОКЕН" http://АДРЕС_CAPE:8000/apiv2/tasks/create/file/
 ```
 
 | Ответ | Значение |
@@ -128,7 +128,7 @@ curl -s -m 10 -X POST -H "Authorization: Token ТОКЕН" http://АДРЕС_CAP
 | без токена: `Authentication credentials were not provided` (или похожий отказ); с токеном: `{"error": true, "error_value": "No file was submitted"}` | всё работает |
 | без токена тоже `No file was submitted` | токены не включены: проверьте `api.conf` и перезапустите `cape-web` |
 | с токеном отказ `Invalid token` | токен скопирован неверно |
-| пусто, таймаут | порт 8000 закрыт где-то по пути (маршрутизатор, файрвол) |
+| `HTTP 000` | соединения нет: порт 8000 закрыт где-то по пути (маршрутизатор, файрвол) или `cape-web` не слушает `0.0.0.0` |
 
 ### 2. OPNsense: установка плагина
 
