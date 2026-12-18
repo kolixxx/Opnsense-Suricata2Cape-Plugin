@@ -1,0 +1,88 @@
+<model>
+  <mount>//OPNsense/suricata2cuckoo</mount>
+  <description>Suricata2Cape integration settings (CAPE / Cuckoo sandbox)</description>
+  <items>
+    <general>
+      <Enabled type="BooleanField">
+        <Default>0</Default>
+        <Required>Y</Required>
+      </Enabled>
+
+      <!-- Comma or space separated Suricata app-layer keywords, e.g. http, smtp, ftp, smb -->
+      <Protocols type="TextField">
+        <Default>http</Default>
+        <Required>Y</Required>
+      </Protocols>
+
+      <!-- Comma separated list, without dots: docx,pdf,exe,zip -->
+      <FileExtensions type="TextField">
+        <Default>doc,docx,pdf,zip,exe</Default>
+        <Required>Y</Required>
+      </FileExtensions>
+
+      <!-- IDS prerequisites mirrored on Apply (EVE syslog + HTTP: set manually under IDS → Administration) -->
+      <EnableEveFiles type="BooleanField">
+        <Default>1</Default>
+        <Required>Y</Required>
+      </EnableEveFiles>
+      <EnableFileStore type="BooleanField">
+        <Default>1</Default>
+        <Required>Y</Required>
+      </EnableFileStore>
+
+      <!-- suricata2cuckoo.conf -->
+      <FilestorePath type="TextField">
+        <Default>/var/log/suricata/filestore</Default>
+        <Required>Y</Required>
+      </FilestorePath>
+      <!-- suricata2cuckoo.pl: only polling or kqueue (daemon lowercases input) -->
+      <WatchMethod type="TextField">
+        <Default>polling</Default>
+        <Required>Y</Required>
+      </WatchMethod>
+      <PollInterval type="IntegerField">
+        <Default>5</Default>
+        <MinimumValue>1</MinimumValue>
+        <MaximumValue>3600</MaximumValue>
+        <Required>Y</Required>
+      </PollInterval>
+      <FileSettleTime type="IntegerField">
+        <Default>2</Default>
+        <MinimumValue>0</MinimumValue>
+        <MaximumValue>3600</MaximumValue>
+        <Required>Y</Required>
+      </FileSettleTime>
+
+      <!-- Which sandbox API dialect to speak: CAPEv2 (default) or legacy Cuckoo 2.x -->
+      <ApiFlavor type="OptionField">
+        <Default>cape</Default>
+        <Required>Y</Required>
+        <OptionValues>
+          <cape>CAPEv2</cape>
+          <cuckoo>Cuckoo 2.x (legacy)</cuckoo>
+        </OptionValues>
+      </ApiFlavor>
+      <!-- CAPE: http://HOST:8000/apiv2   Cuckoo 2.x: http://HOST:8090 -->
+      <CuckooApiUrl type="TextField">
+        <Default>http://127.0.0.1:8000/apiv2</Default>
+        <Required>Y</Required>
+      </CuckooApiUrl>
+      <CuckooApiToken type="TextField">
+        <Default></Default>
+      </CuckooApiToken>
+      <!-- Empty = the sandbox picks any suitable machine -->
+      <CuckooGuest type="TextField">
+        <Default></Default>
+      </CuckooGuest>
+      <!-- Network route for the analysis: inetsim, internet, tor, none, drop, vpn name... Empty = sandbox default (routing.conf) -->
+      <Route type="TextField">
+        <Default>inetsim</Default>
+      </Route>
+      <!-- Extra task options, comma separated, e.g. timeout=120,enforce_timeout=1 -->
+      <Options type="TextField">
+        <Default></Default>
+      </Options>
+    </general>
+  </items>
+</model>
+

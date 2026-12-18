@@ -1,0 +1,72 @@
+#!/bin/sh
+
+# PROVIDE: suricata2cuckoo
+# REQUIRE: LOGIN
+# KEYWORD: shutdown
+
+. /etc/rc.subr
+
+name="suricata2cuckoo"
+rcvar="suricata2cuckoo_enable"
+
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+procname="/usr/local/bin/perl"
+script="/usr/local/etc/suricata2cuckoo/suricata2cuckoo.pl"
+config="${suricata2cuckoo_config:-/usr/local/etc/suricata2cuckoo/suricata2cuckoo.conf}"
+pidfile="/var/run/${name}.pid"
+logfile="/var/log/${name}.log"
+
+start_cmd="suricata2cuckoo_start"
+stop_cmd="suricata2cuckoo_stop"
+status_cmd="suricata2cuckoo_status"
+
+suricata2cuckoo_start()
+{
+  if [ ! -x "${script}" ]; then
+    echo "ERROR: ${script} not found or not executable"
+    return 1
+  fi
+  if [ ! -f "${config}" ]; then
+    echo "ERROR: config not found: ${config}"
+    echo "Hint: /usr/local/sbin/configctl template reload OPNsense/Suricata2Cuckoo"
+    echo "   or Services -> Suricata2Cuckoo -> Save + Apply (plugin enabled)."
+    return 1
+  fi
+
+  # Start via daemon(8) to get a stable pidfile for rc.d status/stop.
+  # Log to /var/log/suricata2cuckoo.log to surface startup errors.
+  # Do NOT use -f (foreground), otherwise daemon may not create pidfile.
+  # Perl script must use --no-fork: it otherwise daemonize()s internally (second fork),
+  # the supervised PID exits, pidfile breaks, STDERR is duped to /dev/null, and the log file stays empty.
+  /usr/sbin/daemon -p "${pidfile}" -o "${logfile}" -t "${name}" /usr/local/bin/perl "${script}" -c "${config}" --no-fork
+}
+
+suricata2cuckoo_stop()
+{
+  if [ -f "${pidfile}" ]; then
+    kill "$(cat "${pidfile}")" 2>/dev/null || true
+    rm -f "${pidfile}"
+  else
+    pkill -f "${script}" 2>/dev/null || true
+  fi
+}
+
+suricata2cuckoo_status()
+{
+  if [ -f "${pidfile}" ] && kill -0 "$(cat "${pidfile}")" 2>/dev/null; then
+    echo "${name} is running as pid $(cat "${pidfile}")."
+    return 0
+  fi
+  # Fallback: if pidfile is missing, try matching the perl command line.
+  if pgrep -f "${script} -c ${config}" >/dev/null 2>&1; then
+    echo "${name} is running (pidfile missing)."
+    return 0
+  fi
+  echo "${name} is not running."
+  return 1
+}
+
+load_rc_config $name
+run_rc_command "$1"
+

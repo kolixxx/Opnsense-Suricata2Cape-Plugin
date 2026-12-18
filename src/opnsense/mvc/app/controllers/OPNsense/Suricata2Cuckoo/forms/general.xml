@@ -1,0 +1,103 @@
+<form>
+  <field>
+    <id>suricata2cuckoo.general.Enabled</id>
+    <label>Enable Suricata2Cuckoo</label>
+    <type>checkbox</type>
+  </field>
+
+  <field>
+    <id>suricata2cuckoo.general.Protocols</id>
+    <label>Protocols</label>
+    <type>text</type>
+    <size>70</size>
+    <hint>e.g. http, smtp, ftp, smb</hint>
+    <help>Comma- or space-separated Suricata protocol keywords used in generated file-extract rules. Case does not matter; Apply lowercases them. Click the field for a quick reference (popover).</help>
+  </field>
+
+  <field>
+    <id>suricata2cuckoo.general.FileExtensions</id>
+    <label>File extensions</label>
+    <type>text</type>
+    <help>Comma-separated list. You may type ".docx" or "docx". Example: doc,docx,pdf,zip,exe</help>
+  </field>
+
+  <field>
+    <id>suricata2cuckoo.general.EnableEveFiles</id>
+    <label>Enable EVE fileinfo (files)</label>
+    <type>checkbox</type>
+    <help>Enables fileinfo events and forces magic/hash logging (md5 + sha256).</help>
+  </field>
+  <field>
+    <id>suricata2cuckoo.general.EnableFileStore</id>
+    <label>Enable file-store output</label>
+    <type>checkbox</type>
+  </field>
+
+  <field>
+    <id>suricata2cuckoo.general.FilestorePath</id>
+    <label>Filestore path</label>
+    <type>text</type>
+    <help>Default is fine for most setups. Change only if you know Suricata is writing extracted files elsewhere.</help>
+  </field>
+  <field>
+    <id>suricata2cuckoo.general.WatchMethod</id>
+    <label>Watch method</label>
+    <type>text</type>
+    <size>24</size>
+    <hint>polling or kqueue</hint>
+    <help>Type one method name. The daemon lowercases it: only <code>kqueue</code> selects kqueue; anything else uses polling. Focus the field for a short reference.</help>
+  </field>
+  <field>
+    <id>suricata2cuckoo.general.PollInterval</id>
+    <label>Polling interval (seconds)</label>
+    <type>text</type>
+  </field>
+  <field>
+    <id>suricata2cuckoo.general.FileSettleTime</id>
+    <label>File settle time (seconds)</label>
+    <type>text</type>
+  </field>
+
+  <field>
+    <id>suricata2cuckoo.general.ApiFlavor</id>
+    <label>Sandbox type</label>
+    <type>dropdown</type>
+    <help>CAPEv2 (default): API under /apiv2, header "Authorization: Token ...". Cuckoo 2.x (legacy): classic API on port 8090, header "Authorization: Bearer ...".</help>
+  </field>
+  <field>
+    <id>suricata2cuckoo.general.CuckooApiUrl</id>
+    <label>Sandbox API URL</label>
+    <type>text</type>
+    <size>70</size>
+    <hint>http://CAPE_HOST:8000/apiv2</hint>
+    <help>CAPE: web interface address plus /apiv2 (no trailing slash needed). Cuckoo 2.x: http://HOST:8090.</help>
+  </field>
+  <field>
+    <id>suricata2cuckoo.general.CuckooApiToken</id>
+    <label>Sandbox API Token</label>
+    <type>password</type>
+    <help>Optional. For CAPE it is used only if token_auth_enabled = yes in conf/api.conf (token is created for a user in the Django admin). Stored in config.xml; not shown in logs.</help>
+  </field>
+  <field>
+    <id>suricata2cuckoo.general.CuckooGuest</id>
+    <label>Sandbox machine (label)</label>
+    <type>text</type>
+    <help>Optional. Machine label exactly as in the sandbox machinery config (e.g. kvm.conf). Leave empty to let the sandbox choose.</help>
+  </field>
+  <field>
+    <id>suricata2cuckoo.general.Route</id>
+    <label>Analysis network route</label>
+    <type>text</type>
+    <hint>inetsim</hint>
+    <help>Sent as the "route" task parameter: inetsim, internet, tor, none, drop or a VPN name. Default inetsim = emulated internet (INetSim), nothing reaches the real network. Leave empty to use the sandbox default from routing.conf (CAPE ships with "none" = no network at all). For inetsim the sandbox must have [inetsim] enabled = yes and cape-rooter running.</help>
+  </field>
+  <field>
+    <id>suricata2cuckoo.general.Options</id>
+    <label>Extra task options</label>
+    <type>text</type>
+    <size>70</size>
+    <hint>timeout=120,enforce_timeout=1</hint>
+    <help>Optional. Comma-separated "options" string passed to the sandbox as is.</help>
+  </field>
+</form>
+
