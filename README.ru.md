@@ -1,6 +1,6 @@
 # OPNsense Suricata2Cape
 
-Плагин для **OPNsense**: берёт файлы, которые **Suricata** вытащила из трафика (file-store), и автоматически отправляет их на анализ в песочницу **CAPE (CAPEv2)**. Старая Cuckoo 2.x тоже поддерживается, это выбирается настройкой.
+Плагин для **OPNsense**: берёт файлы, которые **Suricata** вытащила из трафика (file-store), и автоматически отправляет их на анализ в песочницу **CAPE (CAPEv2)**.
 
 Это переработка плагина Suricata2Cuckoo. **Внутренние имена остались прежними** (`suricata2cuckoo`: пути, служба, имена настроек в `config.xml`), чтобы не ломать уже установленные копии. Новое только в видимых названиях (меню, документация) и в поведении, описанном ниже.
 
@@ -135,10 +135,10 @@ curl -s -m 10 -w '\nHTTP %{http_code}\n' -X POST -H "Authorization: Token ТОК
 **Одной командой** (от root в консоли OPNsense, нужен доступ к github.com):
 
 ```sh
-fetch -o - https://raw.githubusercontent.com/kolixxx/Opnsense-Suricata2Cape-Plugin/v0.2.1/install.sh | sh
+fetch -o - https://raw.githubusercontent.com/kolixxx/Opnsense-Suricata2Cape-Plugin/v0.2.2/install.sh | sh
 ```
 
-Команда скачивает установщик выпуска `v0.2.1`, а он устанавливает зависимости Perl через `pkg`, скачивает архив того же выпуска с GitHub и ставит из него файлы плагина (шаги 2а и 2б ниже). Ссылка привязана к выпуску, а не к ветке `main`: изменения в репозитории не попадут на файрвол, пока вы сами не поменяете версию в ссылке. Посмотреть установщик до запуска: `fetch -o - https://raw.githubusercontent.com/kolixxx/Opnsense-Suricata2Cape-Plugin/v0.2.1/install.sh | less`.
+Команда скачивает установщик выпуска `v0.2.2`, а он устанавливает зависимости Perl через `pkg`, скачивает архив того же выпуска с GitHub и ставит из него файлы плагина (шаги 2а и 2б ниже). Ссылка привязана к выпуску, а не к ветке `main`: изменения в репозитории не попадут на файрвол, пока вы сами не поменяете версию в ссылке. Посмотреть установщик до запуска: `fetch -o - https://raw.githubusercontent.com/kolixxx/Opnsense-Suricata2Cape-Plugin/v0.2.2/install.sh | less`.
 
 **Вручную** то же самое делают шаги 2а и 2б.
 
@@ -191,7 +191,7 @@ ls -l /usr/local/etc/suricata2cuckoo/suricata2cuckoo.conf
 
 То же самое делает `sh dev-install.sh` из этой папки (вариант через git: `REPO_URL=https://github.com/kolixxx/Opnsense-Suricata2Cape-Plugin.git sh ./dev-install.sh`).
 
-Если плагин уже стоял раньше, его сохранённые настройки не перезаписываются, новые поля получают значения по умолчанию. Адрес API и тип песочницы при этом остаются старыми: поменяйте их в GUI.
+Если плагин уже стоял раньше, его сохранённые настройки не перезаписываются, новые поля получают значения по умолчанию (см. «Обновление»).
 
 ### 3. OPNsense: настройка в GUI
 
@@ -205,8 +205,7 @@ ls -l /usr/local/etc/suricata2cuckoo/suricata2cuckoo.conf
 
 | Поле | Значение |
 |---|---|
-| Sandbox type | `CAPEv2` (по умолчанию) или `Cuckoo 2.x (legacy)` |
-| Sandbox API URL | `http://АДРЕС_CAPE:8000/apiv2`. Для Cuckoo 2.x: `http://ХОСТ:8090` |
+| Sandbox API URL | `http://АДРЕС_CAPE:8000/apiv2` |
 | Sandbox API Token | токен пользователя `opnsense` из шага 1 (`drf_create_token`) |
 | Sandbox machine (label) | метка ВМ из конфига CAPE (`kvm.conf`), например `win10`; пусто = любая подходящая |
 | Analysis network route | `inetsim` (по умолчанию). Пусто = маршрут по умолчанию из `routing.conf` CAPE |
@@ -231,7 +230,7 @@ Suricata сохраняет файл под именем-хэшем, расши�
 Журнал демона: `tail -f /var/log/suricata2cuckoo-events.log`. Нормальные строки:
 
 ```
-Submitting /var/log/suricata/filestore/ab/… as sample.exe (package=exe, route=inetsim, flavor=cape) to http://…/apiv2/tasks/create/file/
+Submitting /var/log/suricata/filestore/ab/… as sample.exe (package=exe, route=inetsim) to http://…/apiv2/tasks/create/file/
 Sandbox API OK for …: {"error": false, "data": {"task_ids": [12], …}}
 ```
 
@@ -263,6 +262,19 @@ Sandbox API OK for …: {"error": false, "data": {"task_ids": [12], …}}
 | Журнал демона | `/var/log/suricata2cuckoo-events.log` |
 
 Зарезервированный диапазон SID: 1000001–1000999.
+
+## Обновление
+
+Новые версии выходят как выпуски на странице Releases. Чтобы обновить плагин, запустите установщик нужного выпуска (под root на OPNsense):
+
+```sh
+fetch -o - https://raw.githubusercontent.com/kolixxx/Opnsense-Suricata2Cape-Plugin/v0.2.2/install.sh | sh
+```
+
+Установщик перезаписывает файлы плагина. Ваши настройки в `config.xml` сохраняются, новые поля получают значения по умолчанию. Затем:
+
+1. обновите страницу **Services → Suricata2Cape** в браузере (Ctrl+F5), проверьте поля и нажмите **Apply**: это перезапустит демон с новым кодом;
+2. убедитесь, что демон работает: `service suricata2cuckoo status`, журнал `/var/log/suricata2cuckoo-events.log`.
 
 ## Удаление
 

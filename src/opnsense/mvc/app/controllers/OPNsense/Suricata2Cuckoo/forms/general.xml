@@ -59,18 +59,12 @@
   </field>
 
   <field>
-    <id>suricata2cuckoo.general.ApiFlavor</id>
-    <label>Sandbox type</label>
-    <type>dropdown</type>
-    <help>CAPEv2 (default): API under /apiv2, header "Authorization: Token ...". Cuckoo 2.x (legacy): classic API on port 8090, header "Authorization: Bearer ...".</help>
-  </field>
-  <field>
     <id>suricata2cuckoo.general.CuckooApiUrl</id>
     <label>Sandbox API URL</label>
     <type>text</type>
     <size>70</size>
     <hint>http://CAPE_HOST:8000/apiv2</hint>
-    <help>CAPE: web interface address plus /apiv2, e.g. http://CAPE_HOST:8000/apiv2 (no trailing slash needed). Cuckoo 2.x: http://HOST:8090.</help>
+    <help>CAPE: web interface address plus /apiv2, e.g. http://CAPE_HOST:8000/apiv2 (no trailing slash needed).</help>
   </field>
   <field>
     <id>suricata2cuckoo.general.CuckooApiToken</id>

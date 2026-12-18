@@ -53,16 +53,7 @@
         <Required>Y</Required>
       </FileSettleTime>
 
-      <!-- Which sandbox API dialect to speak: CAPEv2 (default) or legacy Cuckoo 2.x -->
-      <ApiFlavor type="OptionField">
-        <Default>cape</Default>
-        <Required>Y</Required>
-        <OptionValues>
-          <cape>CAPEv2</cape>
-          <cuckoo>Cuckoo 2.x (legacy)</cuckoo>
-        </OptionValues>
-      </ApiFlavor>
-      <!-- CAPE: http://HOST:8000/apiv2   Cuckoo 2.x: http://HOST:8090 -->
+      <!-- CAPE web/API address plus /apiv2, e.g. http://HOST:8000/apiv2 -->
       <CuckooApiUrl type="TextField">
         <Default>http://127.0.0.1:8000/apiv2</Default>
         <Required>Y</Required>

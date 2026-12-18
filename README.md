@@ -1,6 +1,6 @@
 # OPNsense Suricata2Cape
 
-An **OPNsense** plugin that takes files **Suricata** extracted from traffic (file-store) and automatically submits them for analysis to a **CAPE (CAPEv2)** sandbox. Legacy Cuckoo 2.x is still supported through a setting.
+An **OPNsense** plugin that takes files **Suricata** extracted from traffic (file-store) and automatically submits them for analysis to a **CAPE (CAPEv2)** sandbox.
 
 This is a rework of the Suricata2Cuckoo plugin. **Internal names are unchanged** (`suricata2cuckoo`: paths, service, `config.xml` keys) so existing installs keep working. What is new is the visible naming (menu, docs) and the behaviour described below.
 
@@ -135,10 +135,10 @@ curl -s -m 10 -w '\nHTTP %{http_code}\n' -X POST -H "Authorization: Token TOKEN"
 **One command** (as root on the OPNsense console, needs access to github.com):
 
 ```sh
-fetch -o - https://raw.githubusercontent.com/kolixxx/Opnsense-Suricata2Cape-Plugin/v0.2.1/install.sh | sh
+fetch -o - https://raw.githubusercontent.com/kolixxx/Opnsense-Suricata2Cape-Plugin/v0.2.2/install.sh | sh
 ```
 
-It downloads the installer of release `v0.2.1`, which installs the Perl dependencies with `pkg`, downloads the archive of the same release from GitHub and installs the plugin files from it (steps 2a and 2b below). The link is pinned to a release, not to the `main` branch: repository changes do not reach the firewall until you change the version in the link. To read the installer first: `fetch -o - https://raw.githubusercontent.com/kolixxx/Opnsense-Suricata2Cape-Plugin/v0.2.1/install.sh | less`.
+It downloads the installer of release `v0.2.2`, which installs the Perl dependencies with `pkg`, downloads the archive of the same release from GitHub and installs the plugin files from it (steps 2a and 2b below). The link is pinned to a release, not to the `main` branch: repository changes do not reach the firewall until you change the version in the link. To read the installer first: `fetch -o - https://raw.githubusercontent.com/kolixxx/Opnsense-Suricata2Cape-Plugin/v0.2.2/install.sh | less`.
 
 **Manually**, steps 2a and 2b do the same.
 
@@ -191,7 +191,7 @@ ls -l /usr/local/etc/suricata2cuckoo/suricata2cuckoo.conf
 
 `sh dev-install.sh` from this folder does the same (git variant: `REPO_URL=https://github.com/kolixxx/Opnsense-Suricata2Cape-Plugin.git sh ./dev-install.sh`).
 
-If the plugin was installed before, its saved settings are kept and new fields get defaults. The API URL and sandbox type stay as they were: change them in the GUI.
+If the plugin was installed before, its saved settings are kept and new fields get defaults (see "Updating").
 
 ### 3. OPNsense: GUI configuration
 
@@ -205,8 +205,7 @@ On Apply the plugin writes Suricata's `file-extract.rules` and `custom.yaml`, en
 
 | Field | Value |
 |---|---|
-| Sandbox type | `CAPEv2` (default) or `Cuckoo 2.x (legacy)` |
-| Sandbox API URL | `http://CAPE_ADDRESS:8000/apiv2`. Cuckoo 2.x: `http://HOST:8090` |
+| Sandbox API URL | `http://CAPE_ADDRESS:8000/apiv2` |
 | Sandbox API Token | token of the `opnsense` user from step 1 (`drf_create_token`) |
 | Sandbox machine (label) | VM label from CAPE's config (`kvm.conf`), e.g. `win10`; empty = any suitable |
 | Analysis network route | `inetsim` (default). Empty = default route from CAPE's `routing.conf` |
@@ -231,7 +230,7 @@ Suricata stores files under hash names without an extension. The daemon detects 
 Daemon log: `tail -f /var/log/suricata2cuckoo-events.log`. Normal lines:
 
 ```
-Submitting /var/log/suricata/filestore/ab/… as sample.exe (package=exe, route=inetsim, flavor=cape) to http://…/apiv2/tasks/create/file/
+Submitting /var/log/suricata/filestore/ab/… as sample.exe (package=exe, route=inetsim) to http://…/apiv2/tasks/create/file/
 Sandbox API OK for …: {"error": false, "data": {"task_ids": [12], …}}
 ```
 
@@ -263,6 +262,19 @@ Full cycle: download a harmless file with a listed extension through a monitored
 | Daemon log | `/var/log/suricata2cuckoo-events.log` |
 
 Reserved SID range: 1000001–1000999.
+
+## Updating
+
+New versions are published as releases on the Releases page. To update, run the installer of the release you want (as root on OPNsense):
+
+```sh
+fetch -o - https://raw.githubusercontent.com/kolixxx/Opnsense-Suricata2Cape-Plugin/v0.2.2/install.sh | sh
+```
+
+The installer overwrites the plugin files. Your settings in `config.xml` are kept; new fields get defaults. Then:
+
+1. reload **Services → Suricata2Cape** in the browser (Ctrl+F5), check the fields and click **Apply**: this restarts the daemon with the new code;
+2. check the daemon: `service suricata2cuckoo status`, log `/var/log/suricata2cuckoo-events.log`.
 
 ## Uninstall
 

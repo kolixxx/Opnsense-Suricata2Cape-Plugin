@@ -1,5 +1,5 @@
 Suricata2Cape integrates Suricata file-extraction (filestore) with a CAPE
-Sandbox (CAPEv2) instance; legacy Cuckoo 2.x is still supported via a setting.
+Sandbox (CAPEv2) instance.
 
 It generates Suricata rules for selected protocols and file extensions,
 ensures required IDS logging prerequisites, and runs a daemon to submit newly

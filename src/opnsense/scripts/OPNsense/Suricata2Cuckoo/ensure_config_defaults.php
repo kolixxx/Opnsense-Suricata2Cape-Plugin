@@ -70,7 +70,6 @@ try {
         'WatchMethod' => 'polling',
         'PollInterval' => '5',
         'FileSettleTime' => '2',
-        'ApiFlavor' => 'cape',
         'CuckooApiUrl' => 'http://127.0.0.1:8000/apiv2',
         'CuckooApiToken' => '',
         'CuckooGuest' => '',
@@ -80,6 +79,11 @@ try {
 
     // Fields where an empty value is a deliberate choice (e.g. empty route = sandbox default).
     $mayBeEmpty = ['CuckooApiToken', 'CuckooGuest', 'Route', 'Options'];
+
+    // Removed in 0.2.2 (the plugin talks to CAPE only): drop the old "sandbox type" setting.
+    if (isset($gen->ApiFlavor)) {
+        unset($gen->ApiFlavor);
+    }
 
     foreach ($defaults as $key => $defaultVal) {
         if (!isset($gen->{$key})) {

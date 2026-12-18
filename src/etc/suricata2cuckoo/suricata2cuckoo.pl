@@ -1,7 +1,7 @@
 #!/usr/local/bin/perl
 #
 # suricata2cuckoo.pl — daemon that watches Suricata filestore and submits
-# new files to CAPE Sandbox (CAPEv2, default) or Cuckoo 2.x via REST API.
+# new files to CAPE Sandbox (CAPEv2) via its REST API.
 #
 # This file is vendored by the OPNsense Suricata2Cape plugin.
 #
@@ -40,7 +40,6 @@ my $FilestorePath = "/var/log/suricata/filestore";
 my $WatchMethod = "kqueue"; # kqueue | polling
 my $PollInterval = 5;
 my $SettleTime = 2;
-my $ApiFlavor = "cape"; # cape | cuckoo
 my $CuckooApiUrl = "http://127.0.0.1:8000/apiv2";
 my $CuckooApiToken = "";
 my $CuckooVM = "";
@@ -91,10 +90,6 @@ sub read_config {
  $CuckooVM = $v if defined $v;
  $CuckooVM =~ s/^\s+|\s+$//g;
 
- $v = cfgval($xml, '/cuckoomx/cuckoo/api-flavor');
- $ApiFlavor = lc($v) if defined $v && $v =~ /^\s*(cape|cuckoo)\s*$/i;
- $ApiFlavor =~ s/\s+//g;
-
  $v = cfgval($xml, '/cuckoomx/cuckoo/route');
  $TaskRoute = $v if defined $v;
  $TaskRoute =~ s/^\s+|\s+$//g;
@@ -127,13 +122,12 @@ sub logmsg {
 
 # Returns (package, file_name_for_upload).
 # The Suricata filestore names files by hash, so the extension is lost.
-# For CAPE an empty package means "auto-detect" (it inspects the file type itself),
+# An empty package means "auto-detect": CAPE inspects the file type itself,
 # which is the safe choice for anything we do not recognise.
-# For legacy Cuckoo 2.x the old behaviour is kept (unknown => exe).
 sub detect_package {
  my $path = shift || return ("", "sample.bin");
- my $unknown_pkg = ($ApiFlavor eq "cuckoo") ? "exe" : "";
- my $unknown_name = ($ApiFlavor eq "cuckoo") ? "sample.exe" : "sample.bin";
+ my $unknown_pkg = "";
+ my $unknown_name = "sample.bin";
  return ($unknown_pkg, $unknown_name) unless $HAS_LIBMAGIC;
  my $flm = File::LibMagic->new();
  my $desc = $flm->describe_filename($path) || "";
@@ -143,13 +137,13 @@ sub detect_package {
      $desc =~ /Composite Document File V\d Document/i ||
      $desc =~ /Rich Text Format/i) { return ("doc", "sample.doc"); }
  if ($desc =~ /PDF Document/i) { return ("pdf", "sample.pdf"); }
- # CAPE: no forced browser package (the guest may have no Firefox); CAPE picks one itself.
- if ($desc =~ /HTML document/i) { return (($ApiFlavor eq "cuckoo") ? "firefox" : "", "sample.html"); }
+ # No forced browser package (the guest may have no Firefox); CAPE picks one itself.
+ if ($desc =~ /HTML document/i) { return ("", "sample.html"); }
  if ($desc =~ /PE32.*\(DLL\)|PE32\+.*\(DLL\)/i) { return ("dll", "sample.dll"); }
  if ($desc =~ /PE32|MS-DOS executable/i) { return ("exe", "sample.exe"); }
  if ($desc =~ /PHP script/i) {
-  # CAPE has no "php" analysis package; Cuckoo 2.x had one.
-  return (($ApiFlavor eq "cuckoo") ? "php" : "", "sample.php");
+  # CAPE has no "php" analysis package.
+  return ("", "sample.php");
  }
  return ($unknown_pkg, $unknown_name);
 }
@@ -158,7 +152,7 @@ sub build_task_url {
  my $url = $CuckooApiUrl;
  $url =~ s/\/+$//;
  # CAPE (Django) expects a trailing slash; a redirect would drop the POST body.
- return $url . (($ApiFlavor eq "cuckoo") ? "/tasks/create/file" : "/tasks/create/file/");
+ return $url . "/tasks/create/file/";
 }
 
 # CAPE takes timeout, enforce_timeout and priority as task fields, not inside "options".
@@ -168,7 +162,7 @@ sub split_task_options {
  my (@rest, @fields);
  for my $kv (split /\s*,\s*/, $raw) {
   next if $kv eq "";
-  if ($ApiFlavor ne "cuckoo" && $kv =~ /^(timeout|enforce_timeout|priority)\s*=\s*(\S+)$/i) {
+  if ($kv =~ /^(timeout|enforce_timeout|priority)\s*=\s*(\S+)$/i) {
    push @fields, (lc($1) => $2);
   } else {
    push @rest, $kv;
@@ -187,7 +181,7 @@ sub submit_file {
  my $url = build_task_url();
 
  logmsg("Submitting $file as $submit_name (package=" . ($package ne "" ? $package : "auto") .
-        ", route=" . ($TaskRoute ne "" ? $TaskRoute : "sandbox-default") . ", flavor=$ApiFlavor) to $url");
+        ", route=" . ($TaskRoute ne "" ? $TaskRoute : "sandbox-default") . ") to $url");
 
  # Unique temp dir per submission (no clashes between files, always cleaned up).
  my $tmp_root = $ENV{TMPDIR} || $ENV{TMP} || '/tmp';
@@ -222,9 +216,8 @@ sub submit_file {
 
  my $req = POST $url, Content_Type => 'form-data', Content => \@form;
  if ($CuckooApiToken ne "") {
-  # CAPE: "Authorization: Token <key>"; legacy Cuckoo 2.x API: "Bearer <token>".
-  my $scheme = ($ApiFlavor eq "cuckoo") ? "Bearer" : "Token";
-  $req->header('Authorization' => "$scheme $CuckooApiToken");
+  # CAPE (DRF token auth): "Authorization: Token <key>".
+  $req->header('Authorization' => "Token $CuckooApiToken");
  }
 
  my $res = $ua->request($req);
