@@ -143,7 +143,8 @@ sub detect_package {
      $desc =~ /Composite Document File V\d Document/i ||
      $desc =~ /Rich Text Format/i) { return ("doc", "sample.doc"); }
  if ($desc =~ /PDF Document/i) { return ("pdf", "sample.pdf"); }
- if ($desc =~ /HTML document/i) { return ("firefox", "sample.html"); }
+ # CAPE: no forced browser package (the guest may have no Firefox); CAPE picks one itself.
+ if ($desc =~ /HTML document/i) { return (($ApiFlavor eq "cuckoo") ? "firefox" : "", "sample.html"); }
  if ($desc =~ /PE32.*\(DLL\)|PE32\+.*\(DLL\)/i) { return ("dll", "sample.dll"); }
  if ($desc =~ /PE32|MS-DOS executable/i) { return ("exe", "sample.exe"); }
  if ($desc =~ /PHP script/i) {
@@ -160,9 +161,26 @@ sub build_task_url {
  return $url . (($ApiFlavor eq "cuckoo") ? "/tasks/create/file" : "/tasks/create/file/");
 }
 
+# CAPE takes timeout, enforce_timeout and priority as task fields, not inside "options".
+# Move them out of the options string so "timeout=120,enforce_timeout=1" works as expected.
+sub split_task_options {
+ my $raw = shift // "";
+ my (@rest, @fields);
+ for my $kv (split /\s*,\s*/, $raw) {
+  next if $kv eq "";
+  if ($ApiFlavor ne "cuckoo" && $kv =~ /^(timeout|enforce_timeout|priority)\s*=\s*(\S+)$/i) {
+   push @fields, (lc($1) => $2);
+  } else {
+   push @rest, $kv;
+  }
+ }
+ return (join(",", @rest), @fields);
+}
+
+# Returns 1 = accepted, 0 = rejected for good (do not resend), -1 = temporary failure (retry later).
 sub submit_file {
- my $file = shift || return;
- return unless -f $file && -r $file;
+ my $file = shift || return 0;
+ return 0 unless -f $file && -r $file;
 
  my ($package, $submit_name) = detect_package($file);
  my $ua = LWP::UserAgent->new(timeout => 120);
@@ -179,8 +197,8 @@ sub submit_file {
  my $tmp_file_path = "$tmp_dir/$submit_name";
 
  {
-  open my $src_fh, '<', $file or do { logmsg("Cannot open source file $file: $!"); return; };
-  open my $dst_fh, '>', $tmp_file_path or do { logmsg("Cannot create temp file $tmp_file_path: $!"); close($src_fh); return; };
+  open my $src_fh, '<', $file or do { logmsg("Cannot open source file $file: $!"); return 0; };
+  open my $dst_fh, '>', $tmp_file_path or do { logmsg("Cannot create temp file $tmp_file_path: $!"); close($src_fh); return -1; };
   binmode($src_fh);
   binmode($dst_fh);
   my $buffer;
@@ -191,14 +209,16 @@ sub submit_file {
 
  unless (-f $tmp_file_path && -r $tmp_file_path) {
   logmsg("Temporary file $tmp_file_path does not exist or is not readable");
-  return;
+  return -1;
  }
 
+ my ($opts, @task_fields) = split_task_options($TaskOptions);
  my @form = ( file => [ "$tmp_file_path" ] );
  push @form, (package => $package) if $package ne "";
  push @form, (machine => $CuckooVM) if $CuckooVM ne "";
  push @form, (route => $TaskRoute) if $TaskRoute ne "";
- push @form, (options => $TaskOptions) if $TaskOptions ne "";
+ push @form, (options => $opts) if $opts ne "";
+ push @form, @task_fields;
 
  my $req = POST $url, Content_Type => 'form-data', Content => \@form;
  if ($CuckooApiToken ne "") {
@@ -214,9 +234,11 @@ sub submit_file {
   $err .= " (check api-token; for CAPE token_auth_enabled must be yes in api.conf)" if $res->code == 401 || $res->code == 403;
   $err .= " (check api-url; CAPE expects http://HOST:8000/apiv2)" if $res->code == 404;
   $err .= " (redirect: check api-url scheme/host, POST must not be redirected)" if $res->code =~ /^30\d$/;
-  logmsg("Sandbox API failed for $file: $err");
-  if ($res->content) { logmsg("API body: " . $res->decoded_content); }
-  return;
+  # Sandbox down or rebooting (LWP reports connection errors as 500), overloaded or throttled: retry later.
+  my $temporary = ($res->code >= 500 || $res->code == 408 || $res->code == 429) ? 1 : 0;
+  logmsg("Sandbox API failed for $file: $err" . ($temporary ? " (will retry)" : ""));
+  if ($res->content) { logmsg("API body: " . substr($res->decoded_content, 0, 500)); }
+  return $temporary ? -1 : 0;
  }
 
  # CAPE can answer HTTP 200 with {"error": true, "error_value": "..."}.
@@ -226,9 +248,10 @@ sub submit_file {
   my $why = $data->{error_value} || $body;
   $why = JSON::PP->new->canonical->encode($why) if ref($why);
   logmsg("Sandbox API rejected $file: $why");
-  return;
+  return 0;
  }
  logmsg("Sandbox API OK for $file: $body");
+ return 1;
 }
 
 sub list_filestore_files {
@@ -250,15 +273,33 @@ sub list_filestore_files {
  return @out;
 }
 
+my %Retry; # path => [attempts, next_try_time]
+my $MaxAttempts = 30; # backoff 30s doubling up to 15 min: roughly 6 hours of retries
+
 sub process_new_file {
  my ($path, $now) = @_;
  return if $Submitted{$path};
- if (!$Pending{$path}) { $Pending{$path} = $now; return; }
- if (($now - $Pending{$path}) >= $SettleTime) {
-  submit_file($path);
-  $Submitted{$path} = 1;
-  delete $Pending{$path};
+ if (my $r = $Retry{$path}) {
+  return if $now < $r->[1];
+ } elsif (!$Pending{$path}) {
+  $Pending{$path} = $now; return;
+ } elsif (($now - $Pending{$path}) < $SettleTime) {
+  return;
  }
+ delete $Pending{$path};
+ my $rc = submit_file($path);
+ if ($rc < 0) {
+  my $attempts = ($Retry{$path} ? $Retry{$path}[0] : 0) + 1;
+  if ($attempts < $MaxAttempts) {
+   my $delay = 30 * 2 ** ($attempts - 1);
+   $delay = 900 if $delay > 900;
+   $Retry{$path} = [$attempts, $now + $delay];
+   return;
+  }
+  logmsg("Giving up on $path after $attempts attempts");
+ }
+ delete $Retry{$path};
+ $Submitted{$path} = 1;
 }
 
 sub scan_and_submit {
@@ -271,6 +312,7 @@ sub scan_and_submit {
  }
  for my $path (@files) { process_new_file($path, $now); }
  for my $path (keys %Pending) { delete $Pending{$path} unless -f $path; }
+ for my $path (keys %Retry) { delete $Retry{$path} unless -f $path; }
 }
 
 sub run_kqueue {

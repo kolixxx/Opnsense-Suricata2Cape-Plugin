@@ -388,7 +388,7 @@ try {
     if ($rcTpl !== 0) {
         throw new \RuntimeException("template reload failed: " . $outTpl);
     }
-    @chmod(SURICATA2CUCKOO_CONF, 0644);
+    @chmod(SURICATA2CUCKOO_CONF, 0600); // holds the API token
 
     // Generate rule file
     $rules = generate_rules($protocols, $exts);
