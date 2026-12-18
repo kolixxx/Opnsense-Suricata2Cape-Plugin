@@ -123,7 +123,19 @@ curl -s -m 10 -X POST http://CAPE_ADDRESS:8001/apiv2/tasks/create/file/; echo
 | `403 Forbidden` page | the address is not in `allow`. The real client address: `sudo tail -3 /var/log/nginx/cape-api.error.log` on CAPE; add it and run `sudo systemctl reload nginx` |
 | nothing, timeout | port 8001 is blocked somewhere on the path (router, firewall) |
 
-### 2. OPNsense: daemon dependencies
+### 2. OPNsense: install the plugin
+
+**One command** (as root on the OPNsense console, needs access to github.com):
+
+```sh
+fetch -o - https://raw.githubusercontent.com/kolixxx/OPNsenseSuricata2Cape/v0.2.0/install.sh | sh
+```
+
+It downloads the installer of release `v0.2.0`, which installs the Perl dependencies with `pkg`, downloads the archive of the same release from GitHub and installs the plugin files from it (steps 2a and 2b below). The link is pinned to a release, not to the `main` branch: repository changes do not reach the firewall until you change the version in the link. To read the installer first: `fetch -o - https://raw.githubusercontent.com/kolixxx/OPNsenseSuricata2Cape/v0.2.0/install.sh | less`.
+
+**Manually**, steps 2a and 2b do the same.
+
+#### 2a. Manually: daemon dependencies
 
 As root on OPNsense:
 
@@ -140,9 +152,9 @@ Check:
 perl -MLWP::UserAgent -MHTTP::Request::Common -MXML::XPath -MJSON::PP -e 'print "ok\n"'
 ```
 
-### 3. OPNsense: plugin files
+#### 2b. Manually: plugin files
 
-Copy the `OPNsenseSuricata2Cape` folder to `/root/` on OPNsense (e.g. `scp -r OPNsenseSuricata2Cape root@OPNSENSE:/root/`; SSH must be enabled under **System → Settings → Administration → Secure Shell**). The files must keep LF line endings: do not open and save them in Windows Notepad.
+Download the release archive from the repository's Releases page or copy the `OPNsenseSuricata2Cape` folder to `/root/` on OPNsense (e.g. `scp -r OPNsenseSuricata2Cape root@OPNSENSE:/root/`; SSH must be enabled under **System → Settings → Administration → Secure Shell**). The files must keep LF line endings: do not open and save them in Windows Notepad.
 
 Then as root:
 
@@ -170,11 +182,11 @@ configctl template reload OPNsense/Suricata2Cuckoo
 ls -l /usr/local/etc/suricata2cuckoo/suricata2cuckoo.conf
 ```
 
-`sh dev-install.sh` from this folder does the same (git variant: `REPO_URL=https://github.com/YOU/REPO.git sh ./dev-install.sh`).
+`sh dev-install.sh` from this folder does the same (git variant: `REPO_URL=https://github.com/kolixxx/OPNsenseSuricata2Cape.git sh ./dev-install.sh`).
 
 If the plugin was installed before, its saved settings are kept and new fields get defaults. The API URL and sandbox type stay as they were: change them in the GUI.
 
-### 4. OPNsense: GUI configuration
+### 3. OPNsense: GUI configuration
 
 1. **Services → Intrusion Detection → Administration → Settings**: enable IDS, pick interfaces, Apply.
 2. Same place, **Logging**: enable *eve syslog output* and *eve HTTP logging*, Apply (the plugin does not toggle these two).
