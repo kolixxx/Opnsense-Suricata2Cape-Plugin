@@ -75,6 +75,10 @@ token_auth_enabled = yes
 ```bash
 cd /opt/CAPEv2/web
 
+# user tables in the web database (a fresh CAPE install does not have them yet;
+# without this step: "no such table: auth_user"). Safe to run again.
+sudo -u cape uv run --no-sync python manage.py migrate
+
 # admin for browser login (asks for name, email and password)
 sudo -u cape uv run --no-sync python manage.py createsuperuser
 
